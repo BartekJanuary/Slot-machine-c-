@@ -285,7 +285,7 @@ int main(int, char**) {
         message = "NEW RUN PUSH TO PLAY";
         };
 
-    // run is lost: count it, check the record and save everything (used when broke AND by the END RUN button)
+    // run is lost
     auto endRun = [&]() {
         gameOver = true;
         gameOverTimer = 0.0f;
@@ -381,7 +381,7 @@ int main(int, char**) {
         long long cost = (i == 0) ? upgradeCost(LUCK_BASE_COST, LUCK_GROWTH, lvl)
             : upgradeCost(SPEED_BASE_COST, SPEED_GROWTH, lvl);
         if (spinning) { message = "WAIT FOR THE SPIN"; return; }
-        if (money < cost + 1) { message = "NOT ENOUGH MONEY"; return; }   // never buy yourself broke
+        if (money < cost + 1) { message = "NOT ENOUGH MONEY"; return; }   
         money -= cost;
         ++lvl;
         message = (i == 0) ? "BOUGHT BETTER LUCK" : "BOUGHT FAST SPINS";
@@ -397,7 +397,7 @@ int main(int, char**) {
         return true;
         };
 
-    // END RUN needs two clicks: first click arms it (3 seconds), second click really ends the run
+    
     auto canEndRun = [&]() { return !spinning && !gameOver && gameOverTimer <= 0.0f; };
 
     bool running = true;
