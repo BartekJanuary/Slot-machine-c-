@@ -17,7 +17,7 @@
 static const int WIN_W = 800;
 static const int WIN_H = 900;
 
-static const std::vector<int> BET_LEVELS = { 1, 5, 10, 25, 100, 500 };
+static const std::vector<int> BET_LEVELS = { 1, 5, 10, 25, 100, 500, 2500, 10000, 25000, 100000, 500000, 2500000 };
 static const long long START_MONEY = 100;
 
 static const int CELL = 170;
@@ -32,7 +32,7 @@ static const int BET_Y = 850;
 static const int ARROW_L_X = 250, ARROW_R_X = 550;
 
 
-// Symbols (order = position in the 3x4 sheet, left to right, top to bottom)
+// Symbols (order position in the 3x4 sheet, left to right, top to bottom)
 enum Symbol {
     SYM_777 = 0, SYM_WATERMELON, SYM_BAR,
     SYM_APPLE, SYM_SUITS, SYM_CROWN,
@@ -43,24 +43,25 @@ enum Symbol {
 
 // Payout multiplier (x bet)
 static const int PAYOUT[SYM_COUNT] = {
-    /*777*/ 60, /*watermelon*/ 4, /*bar*/ 20,
-    /*apple*/ 5, /*suits*/ 8, /*crown*/ 15,
-    /*bonus*/ 12, /*cherry*/ 6, /*coin*/ 10,
-    /*wild*/ 40, /*lemon*/ 3, /*seven*/ 30
+    /*777*/ 50, /*watermelon*/ 3, /*bar*/ 15,
+    /*apple*/ 4, /*suits*/ 6, /*crown*/ 10,
+    /*bonus*/ 8, /*cherry*/ 5, /*coin*/ 7,
+    /*wild*/ 25, /*lemon*/ 3, /*seven*/ 20
 };
 static const int TWO_CHERRY_PAYOUT = 2;
-static const double BASE_WIN_RATE = 0.26;  // base winrate if its to hard you can change it
-static const int PAIR_PAYOUT = 1;
+static const double NATURAL_WIN_RATE = 0.46;  // how often the reels would naturally line up for a payout
+static const double BASE_WIN_RATE = 0.5;     // base is 28% 
+static const int PAIR_PAYOUT = 2;
 
 // Shop upgrades
-static const int    LUCK_MAX = 10, SPEED_MAX = 15;
+static const int    LUCK_MAX = 30, SPEED_MAX = 35;
 static const double LUCK_PER = 1.10, SPEED_PER = 1.05;
 static const double LUCK_BASE_COST = 40, LUCK_GROWTH = 1.6;
 static const double SPEED_BASE_COST = 30, SPEED_GROWTH = 1.45;
 
-static const int PANEL_W = 340, PANEL_Y = 85, PANEL_H = 520;  // shop panel
+static const int PANEL_W = 340, PANEL_Y = 85, PANEL_H = 520;
 static const int SHOP_BTN_X = 130, SHOP_BTN_Y = 705;
-static const int END_BTN_X = 670, END_BTN_Y = 705;            // end run button (right side, same height as shop)
+static const int END_BTN_X = 670, END_BTN_Y = 705;
 
 // Payout multiplier
 static int calcMult(const int s[3]) {
@@ -217,7 +218,7 @@ int main(int, char**) {
     SDL_Texture* symbols = IMG_LoadTexture(renderer, "assets/symbols.png");
     if (!symbols) {
         std::string msg = std::string("Could not load assets/symbols.png\n") + IMG_GetError() +
-            "\n\nMake sure the 'assets' folder is in the project folder (next to main.cpp).";
+            "\n\nBrawo theres no assets folders i think";
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Missing image", msg.c_str(), window);
         return 1;
     }
@@ -317,10 +318,10 @@ int main(int, char**) {
             };
         int st[3];
         rollStops(st);
-        if (luckLevel > 0) {
-            double luck = std::pow(LUCK_PER, luckLevel);
-            double attempts = std::log(1.0 - std::min(BASE_WIN_RATE * luck, 0.95)) /
-                std::log(1.0 - BASE_WIN_RATE);
+        double luck = std::pow(LUCK_PER, luckLevel);
+        double target = std::min(BASE_WIN_RATE * luck, 0.95);   // win chance we want this spin
+        if (target > NATURAL_WIN_RATE) {
+            double attempts = std::log(1.0 - target) / std::log(1.0 - NATURAL_WIN_RATE);
             double extra = attempts - 1.0;
             int tries = (int)extra;
             if ((rng() % 1000) / 1000.0 < extra - tries) ++tries;
@@ -491,7 +492,7 @@ int main(int, char**) {
         }
         if (gameOverTimer > 0.0f && !spinning && !gameOver) {
             gameOverTimer -= dt;
-            if (gameOverTimer <= 0.0f) endRun();     // broke -> run lost, saved
+            if (gameOverTimer <= 0.0f) endRun();     // broke run lost, saved
         }
         if (spinning && reels[0].state == Reel::Idle && reels[1].state == Reel::Idle &&
             reels[2].state == Reel::Idle) {
@@ -570,12 +571,12 @@ int main(int, char**) {
         bool hover = ((mx - BTN_CX) * (mx - BTN_CX) + (my - BTN_CY) * (my - BTN_CY)) <= BTN_R * BTN_R;
         bool pressed = hover && (mb & SDL_BUTTON(SDL_BUTTON_LEFT)) && !disabled;
         int off = pressed ? 5 : 0;
-        if (!pressed) fillCircle(renderer, BTN_CX, BTN_CY + 6, BTN_R + 3, { 90, 0, 0, 255 }); // base
-        fillCircle(renderer, BTN_CX, BTN_CY + off, BTN_R + 3, { 212, 160, 40, 255 });        // gold rim
+        if (!pressed) fillCircle(renderer, BTN_CX, BTN_CY + 6, BTN_R + 3, { 90, 0, 0, 255 });
+        fillCircle(renderer, BTN_CX, BTN_CY + off, BTN_R + 3, { 212, 160, 40, 255 });
         SDL_Color face = disabled ? SDL_Color{ 120, 30, 30, 255 }
         : (hover ? SDL_Color{ 255, 60, 60, 255 } : SDL_Color{ 220, 30, 30, 255 });
         fillCircle(renderer, BTN_CX, BTN_CY + off, BTN_R - 4, face);
-        fillCircle(renderer, BTN_CX, BTN_CY + off - 12, BTN_R - 22, { 255, 255, 255, 35 });  // shine
+        fillCircle(renderer, BTN_CX, BTN_CY + off - 12, BTN_R - 22, { 255, 255, 255, 35 });
         drawText(renderer, "PUSH", BTN_CX, BTN_CY + off - 14, 4,
             disabled ? SDL_Color{ 200, 160, 160, 255 } : white, true);
 
@@ -586,7 +587,10 @@ int main(int, char**) {
         drawArrow(renderer, ARROW_L_X, BET_Y, 40, -1, (betIndex == 0) ? dimCol : arrowCol);
         drawArrow(renderer, ARROW_R_X, BET_Y, 40, +1,
             (betIndex == (int)BET_LEVELS.size() - 1) ? dimCol : arrowCol);
-        drawText(renderer, "$" + std::to_string(BET_LEVELS[betIndex]), WIN_W / 2, BET_Y - 21, 6, white, true);
+        std::string betText = "$" + std::to_string(BET_LEVELS[betIndex]);
+        int betScale = 6;
+        while (betScale > 2 && textWidth(betText, betScale) > 250) --betScale;
+        drawText(renderer, betText, WIN_W / 2, BET_Y - betScale * 7 / 2, betScale, white, true);
 
 
         {
@@ -599,7 +603,7 @@ int main(int, char**) {
             drawText(renderer, "SHOP", SHOP_BTN_X, SHOP_BTN_Y - 14, 4, { 60, 25, 5, 255 }, true);
         }
 
-        // END RUN button (click once -> CONFIRM? flashes, click again -> run is over)
+        // END RUN button (click once  CONFIRM flashes, click again  run is over)
         {
             bool armed = endConfirmTimer > 0.0f;
             bool usable = canEndRun();
